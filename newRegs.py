@@ -313,7 +313,6 @@ def _check_fakefilter(u: dict, embed: DiscordEmbed) -> bool:
 def _reject_registration(u: dict) -> bool:
     """Automatically reject the registration.
 
-
     Args:
         u: Mastodon account.
 
@@ -331,7 +330,28 @@ def _reject_registration(u: dict) -> bool:
     return dr.status_code == requests.codes.ok
 
 
-def process_user(db: sqlite3.Connection, u: dict) -> None:  # noqa: PLR0915, C901
+def _block_email_domain(u: dict) -> bool:
+    """Block the email domain of the registration.
+
+    Args:
+        u: Mastodon account.
+
+    Returns:
+        True if that worked.
+    """
+    bd = requests.request(
+        "POST",
+        f"{cfg.base_url}/api/v1/admin/email_domain_blocks",
+        headers={"Authorization": "Bearer " + cfg.token},
+        data={"domain": u["email"].split("@")[-1]},
+        timeout=30,
+    )
+    _debug("Done")
+
+    return bd.status_code == requests.codes.ok
+
+
+def process_user(db: sqlite3.Connection, u: dict) -> None:  # noqa:  PLR0912, PLR0915, C901
     """Send a Discord notification for a newly registered user.
 
     1. Skips users already recorded in the database.
@@ -405,6 +425,11 @@ def process_user(db: sqlite3.Connection, u: dict) -> None:  # noqa: PLR0915, C90
         _debug("Will reject disposable registration")
         if _reject_registration(u):
             webhook.content = "Registration automatically denied"
+
+    if cfg.block_disposable and (skipsend_flagged or fakefilter_flagged):
+        _debug("Will block disposable email domain")
+        if _block_email_domain(u):
+            webhook.content = (str(webhook.content) + "\n" if webhook.content else "") + "Email domain automatically blocked"
 
     if cfg.DRY_RUN:
         print("DRY_RUN set, skipping webhook execution")
