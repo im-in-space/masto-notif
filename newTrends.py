@@ -11,6 +11,22 @@ from discord_webhook import DiscordEmbed, DiscordWebhook
 
 import config as cfg
 
+# Set fallbacks if config isn't up-to-date
+_CONFIG_DEFAULTS = {
+    "DEBUG_MODE": False,
+    "DRY_RUN": False,
+    "whook_trends_ok_enable": False,
+    "trends_auto": False,
+    "trends_hold": ["donate", "support", "paypal", "kofi", "ko-fi", "coffee", "sponsor", "fediblock", "instance"],
+}
+for _name, _default in _CONFIG_DEFAULTS.items():
+    if not hasattr(cfg, _name):
+        setattr(cfg, _name, _default)
+
+_REQUIRED_CONFIG = ["token", "base_url", "whook_trends_rev"]
+if cfg.whook_trends_ok_enable:
+    _REQUIRED_CONFIG.append("whook_trends_ok")
+
 
 def _debug(msg: str, obj: object = "") -> None:
     """Print a timestamped debug message when DEBUG_MODE is enabled.
@@ -161,11 +177,12 @@ def trends_statuses(db, *, admin: bool = False) -> None:
 
         auto_approve = _try_auto_approve_status(s, endpoint) if admin else False
 
-        whook_url = cfg.whook_trends_ok
         if admin and not auto_approve:
             _debug("Will send to not auto-approved webhook")
             whook_url = cfg.whook_trends_rev
-        elif not cfg.whook_trends_ok_enable:
+        elif cfg.whook_trends_ok_enable:
+            whook_url = cfg.whook_trends_ok
+        else:
             continue
 
         _debug("Sending webhook...")
@@ -210,11 +227,12 @@ def trends_links(db, *, admin: bool = False) -> None:
         db_l.execute("INSERT INTO knownTrendingLinks(url) VALUES (?)", (link["url"],))
         _debug("Done")
 
-        whook_url = cfg.whook_trends_ok
         if admin:
             _debug("Will send to not auto-approved webhook")
             whook_url = cfg.whook_trends_rev
-        elif not cfg.whook_trends_ok_enable:
+        elif cfg.whook_trends_ok_enable:
+            whook_url = cfg.whook_trends_ok
+        else:
             continue
 
         webhook = DiscordWebhook(url=whook_url, rate_limit_retry=True)
@@ -249,6 +267,11 @@ def trends_links(db, *, admin: bool = False) -> None:
 
 
 if __name__ == "__main__":
+    missing = [name for name in _REQUIRED_CONFIG if not hasattr(cfg, name)]
+    if missing:
+        print("Missing required settings in config.py: " + ", ".join(missing))
+        sys.exit(1)
+
     # Ready the SQLite DB
     try:
         # If there's no database file, copy from the empty one

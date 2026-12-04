@@ -14,6 +14,21 @@ from discord_webhook import DiscordEmbed, DiscordWebhook
 
 import config as cfg
 
+# Set fallbacks if config isn't up-to-date
+_CONFIG_DEFAULTS = {
+    "DEBUG_MODE": False,
+    "DRY_RUN": False,
+    "discord_uid": False,
+    "reject_disposable": True,
+    "block_disposable": True,
+    "maxmind_db": False,
+}
+for _name, _default in _CONFIG_DEFAULTS.items():
+    if not hasattr(cfg, _name):
+        setattr(cfg, _name, _default)
+
+_REQUIRED_CONFIG = ("token", "base_url", "whook_reg")
+
 resolver = dns.resolver.Resolver()
 resolver.lifetime = 5.0
 
@@ -447,6 +462,11 @@ def process_user(db: sqlite3.Connection, u: dict) -> None:  # noqa:  PLR0912, PL
 
 
 if __name__ == "__main__":
+    missing = [name for name in _REQUIRED_CONFIG if not hasattr(cfg, name)]
+    if missing:
+        print("Missing required settings in config.py: " + ", ".join(missing))
+        sys.exit(1)
+
     # Ready the SQLite DB
     try:
         # If there's no database file, copy from the empty one
