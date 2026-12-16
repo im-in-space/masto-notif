@@ -20,19 +20,18 @@ whook_trends_ok = "https://discord.com/api/webhooks/[channel id]/[token]"
 # Discord webhook URL for registrations
 whook_reg = "https://discord.com/api/webhooks/[channel id]/[token]"
 
+# Discord user id to ping if a new user doesn't triggers one of the registrations checks
+# Set to `False` to disable
+discord_uid = False
+
 # API key from verifier.meetchopra.com to check if email is valid
 # and not from a disposable provider. Set to `False` to disable
 verifier_key = False
 
-# Discord user id to ping if a new user triggers one of the checks.
-# Set to `False` to disable
-discord_uid = False
-
-# Enable auto-approving trends
-trends_auto = False
-
-# List of strings to prevent auto-approval (ie. some begposts to vet, moderation drama, stuff about other instances, etc.)
-trends_hold = ["donate", "support", "paypal", "kofi", "ko-fi", "coffee", "sponsor", "fediblock", "instance"]
+# Path to a MaxMind GeoLite2 Country database (.mmdb) for IP geolocation.
+# Free account + download: https://www.maxmind.com/en/geolite2/signup
+# Set to `False` to disable (the country from the Team Cymru ASN lookup is used instead)
+maxmind_db = False
 
 # Automatically reject registrations from disposable email providers
 reject_disposable = True
@@ -40,7 +39,12 @@ reject_disposable = True
 # Automatically block email domains that are from disposable email providers
 block_disposable = True
 
-# Path to a MaxMind GeoLite2 Country database (.mmdb) for IP geolocation.
-# Free account + download: https://www.maxmind.com/en/geolite2/signup
-# Set to `False` to disable (the country from the Team Cymru ASN lookup is used instead)
-maxmind_db = False
+# Automatically reject registrations if the user matches a RegEx (THIS IS DANGEROUS, USE WITH CAUTION)
+# Example: reject users who start with "ms" followed by 16 characters (hex?) => r"^ms[a-f0-9]{16}$"
+reject_regex = [r"^ms[a-f0-9]{16}$"]
+
+# Enable auto-approving trends
+trends_auto = False
+
+# List of strings to prevent auto-approval (ie. some begposts to vet, moderation drama, stuff about other instances, etc.)
+trends_hold = ["donate", "support", "paypal", "kofi", "ko-fi", "coffee", "sponsor", "fediblock", "instance"]

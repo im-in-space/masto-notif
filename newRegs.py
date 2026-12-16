@@ -1,4 +1,5 @@
 import datetime
+import re
 import sqlite3
 import sys
 import time
@@ -22,6 +23,7 @@ _CONFIG_DEFAULTS = {
     "reject_disposable": True,
     "block_disposable": True,
     "maxmind_db": False,
+    "reject_regex": [],
 }
 for _name, _default in _CONFIG_DEFAULTS.items():
     if not hasattr(cfg, _name):
@@ -125,6 +127,38 @@ def _add_ip_info(u: dict, embed: DiscordEmbed) -> None:
     host_value = f"`{hostname.replace('`', '')}`" if hostname else "No hostname found"
     embed.add_embed_field(name="IP", value=f"`{ip}` ({host_value})\n**Network:** {network}\n**GeoIP:** {country}", inline=False)
     _debug("IP info embed added")
+
+
+def _check_username(u: dict, embed: DiscordEmbed) -> bool:
+    """Check the username against a list of RegEx, adding results to the embed.
+
+    Args:
+        u: Mastodon account object containing the username field.
+        embed: Discord embed to append the Username Check field to.
+
+    Returns:
+        True if the username matches any of the configured RegExes.
+    """
+    # Do not do anything if there's no RegEx configured
+    if not cfg.reject_regex:
+        return False
+
+    username = u.get("username")
+    if not isinstance(username, str):
+        # Check just in case, makes ty happy too
+        return False
+
+    _debug("Checking username...")
+
+    for regex in cfg.reject_regex:
+        if re.match(regex, username):
+            _debug(f"Username matches regex {regex}")
+            embed.add_embed_field(name="Username Check", value=f"**Matches RegEx:** `{regex}`", inline=False)
+            return True
+
+    embed.add_embed_field(name="Username Check", value="OK", inline=False)
+    _debug("Username check embed added")
+    return False
 
 
 def _check_dnsbl(u: dict, embed: DiscordEmbed) -> bool:
@@ -419,25 +453,31 @@ def process_user(db: sqlite3.Connection, u: dict) -> None:  # noqa:  PLR0912, PL
     embed.add_embed_field(name="Email", value=f"`{u['email']}`", inline=False)
     _add_ip_info(u, embed)
 
+    username_flagged = False
+    spam_flagged = False
+    skipsend_flagged = False
+    fakefilter_flagged = False
+    dnsbl_flagged = False
+
     if cfg.DRY_RUN:
         print("DRY_RUN set, not checking user")
-        spam_flagged = False
-        skipsend_flagged = False
-        fakefilter_flagged = False
-        dnsbl_flagged = False
     else:
-        dnsbl_flagged = _check_dnsbl(u, embed)
-        spam_flagged = _check_spam(u, embed)
-        skipsend_flagged = _check_skipsend(u, embed)
-        fakefilter_flagged = _check_fakefilter(u, embed)
+        username_flagged = _check_username(u, embed)
+
+        if not username_flagged:
+            # Do not bother checking the other services if the username is already flagged
+            dnsbl_flagged = _check_dnsbl(u, embed)
+            spam_flagged = _check_spam(u, embed)
+            skipsend_flagged = _check_skipsend(u, embed)
+            fakefilter_flagged = _check_fakefilter(u, embed)
 
     webhook.add_embed(embed)
 
-    if cfg.discord_uid and not (spam_flagged or skipsend_flagged or fakefilter_flagged or dnsbl_flagged):
+    if cfg.discord_uid and not (username_flagged or dnsbl_flagged or spam_flagged or skipsend_flagged or fakefilter_flagged):
         _debug("Will ping admin")
         webhook.content = f"<@{cfg.discord_uid}>"
-    elif cfg.reject_disposable and (skipsend_flagged or fakefilter_flagged):
-        _debug("Will reject disposable registration")
+    elif username_flagged or (cfg.reject_disposable and (skipsend_flagged or fakefilter_flagged)):
+        _debug("Will reject registration")
         if _reject_registration(u):
             webhook.content = "Registration automatically denied"
 
