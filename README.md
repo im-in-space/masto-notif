@@ -1,5 +1,5 @@
 # Masto-Notif
-> Notifications with Discord webhooks for admins
+> Notifications with Discord (or compatibles, like Fluxer) webhooks for admins
 
 
 ```bash

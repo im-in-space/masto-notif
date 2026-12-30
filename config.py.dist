@@ -10,23 +10,19 @@ token = ""  # noqa: S105
 # Base URL of your instance, without a trailing slash
 base_url = "https://im-in.space"
 
-# Discord webhook URL for trends for review
+# Discord/Fluxer/... webhook URL for trends for review
 whook_trends_rev = "https://discord.com/api/webhooks/[channel id]/[token]"
 
-# Discord webhook URL for (auto-)approved trends
+# Discord/Fluxer/... webhook URL for (auto-)approved trends
 whook_trends_ok_enable = False
 whook_trends_ok = "https://discord.com/api/webhooks/[channel id]/[token]"
 
-# Discord webhook URL for registrations
+# Discord/Fluxer/... webhook URL for registrations
 whook_reg = "https://discord.com/api/webhooks/[channel id]/[token]"
 
-# Discord user id to ping if a new user doesn't triggers one of the registrations checks
+# Discord/Fluxer/... user id to ping if a new user doesn't triggers one of the registrations checks
 # Set to `False` to disable
 discord_uid = False
-
-# API key from verifier.meetchopra.com to check if email is valid
-# and not from a disposable provider. Set to `False` to disable
-verifier_key = False
 
 # Path to a MaxMind GeoLite2 Country database (.mmdb) for IP geolocation.
 # Free account + download: https://www.maxmind.com/en/geolite2/signup
