@@ -270,8 +270,8 @@ def trends_links(db, *, admin: bool = False) -> None:  # noqa: C901
         embed.set_timestamp()
 
         if link["provider_name"]:
-            _debug(f"Adding provider name: {link['provider_name']}")
-            embed.set_footer(text=link["provider_name"])
+            _debug(f"Adding provider name: {link['provider_name'][:50]}")
+            embed.set_footer(text=link["provider_name"][:50])
 
         if link["image"]:
             _debug(f"Adding image: {link['image']}")
