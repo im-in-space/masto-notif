@@ -95,7 +95,8 @@ def _send_status_webhook(s: dict, whook_url: str) -> None:
 
     # Prevent some errors and hard-cut the description to a "reasonable" length
     try:
-        md_description = h.handle(s["content"])[:200] if s["content"] else "(No description)"
+        # Cut to 200 characters and remove newlines
+        md_description = h.handle(s["content"])[:200].replace("\n", "") if s["content"] else "(No description)"
     except Exception:
         md_description = "(Failed to parse description)"
 
@@ -120,9 +121,9 @@ def _send_status_webhook(s: dict, whook_url: str) -> None:
         print("Timestamp fail")
 
     _debug(f"Adding engagement counts: {s['replies_count']} replies, {s['reblogs_count']} boosts, {s['favourites_count']} favorites")
-    embed.add_embed_field(name="Replies", value=s["replies_count"])
-    embed.add_embed_field(name="Boosts", value=s["reblogs_count"])
-    embed.add_embed_field(name="Favorites", value=s["favourites_count"])
+    embed.add_embed_field(name="Replies", value=f"{s['replies_count']}")
+    embed.add_embed_field(name="Boosts", value=f"{s['reblogs_count']}")
+    embed.add_embed_field(name="Favorites", value=f"{s['favourites_count']}")
 
     len_media_attachments = len(s["media_attachments"])
     if len_media_attachments > 0:
@@ -252,7 +253,8 @@ def trends_links(db, *, admin: bool = False) -> None:  # noqa: C901
 
         # Prevent some errors and hard-cut the description to a "reasonable" length
         try:
-            link_description = link["description"][:200] if link["description"] else "(No description)"
+            # Cut to 200 characters and remove newlines
+            link_description = link["description"][:200].replace("\n", "") if link["description"] else "(No description)"
         except Exception:
             link_description = "(Failed to parse description)"
 
