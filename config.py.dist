@@ -20,13 +20,13 @@ whook_trends_ok = "https://discord.com/api/webhooks/[channel id]/[token]"
 # Discord/Fluxer/... webhook URL for registrations
 whook_reg = "https://discord.com/api/webhooks/[channel id]/[token]"
 
-# Discord/Fluxer/... user id to ping if a new user doesn't triggers one of the registrations checks
+# Discord/Fluxer/... user id to ping if a new user doesn't get flagged by one of the registrations checks
 # Set to `False` to disable
 discord_uid = False
 
-# Path to a MaxMind GeoLite2 Country database (.mmdb) for IP geolocation.
+# Path to a MaxMind GeoLite2 Country database (.mmdb) for IP geolocation (prefer an absolute path).
 # Free account + download: https://www.maxmind.com/en/geolite2/signup
-# Set to `False` to disable (the country from the Team Cymru ASN lookup is used instead)
+# Set to `False` to disable (the country from the Team Cymru ASN lookup will be used instead)
 maxmind_db = False
 
 # Automatically reject registrations from disposable email providers
