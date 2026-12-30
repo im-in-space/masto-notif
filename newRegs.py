@@ -44,7 +44,7 @@ def _debug(msg: str, obj: object = "") -> None:
     """
     if cfg.DEBUG_MODE:
         now = datetime.datetime.now(tz=datetime.UTC).strftime("%Y-%m-%d %H:%M:%S.%f")
-        print("[" + now + "] " + msg, obj)
+        print(f"[{now}] {msg}", obj)
 
 
 def _reverse_labels(ip: str) -> str:
