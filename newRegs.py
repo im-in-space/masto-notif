@@ -18,7 +18,7 @@ import config as cfg
 # Set fallbacks if config isn't up-to-date
 _CONFIG_DEFAULTS = {
     "DEBUG_MODE": False,
-    "DRY_RUN": False,
+    "NO_NOTIFY": False,
     "discord_uid": False,
     "reject_disposable": True,
     "block_disposable": True,
@@ -459,8 +459,8 @@ def process_user(db: sqlite3.Connection, u: dict) -> None:  # noqa:  PLR0912, PL
     fakefilter_flagged = False
     dnsbl_flagged = False
 
-    if cfg.DRY_RUN:
-        print("DRY_RUN set, not checking user")
+    if cfg.NO_NOTIFY:
+        print("NO_NOTIFY set, not checking user to not flood external services")
     else:
         username_flagged = _check_username(u, embed)
 
@@ -486,8 +486,8 @@ def process_user(db: sqlite3.Connection, u: dict) -> None:  # noqa:  PLR0912, PL
         if _block_email_domain(u):
             webhook.content = (str(webhook.content) + "\n" if webhook.content else "") + "Email domain automatically blocked"
 
-    if cfg.DRY_RUN:
-        print("DRY_RUN set, skipping webhook execution")
+    if cfg.NO_NOTIFY:
+        print("NO_NOTIFY set, skipping webhook execution")
     else:
         _debug("Sending webhook...")
         response = webhook.execute()
@@ -497,7 +497,7 @@ def process_user(db: sqlite3.Connection, u: dict) -> None:  # noqa:  PLR0912, PL
     cur.execute("INSERT INTO knownRegs(userid) VALUES (?)", (u["id"],))
     _debug("Done")
 
-    if not cfg.DRY_RUN:
+    if not cfg.NO_NOTIFY:
         time.sleep(2)
 
 

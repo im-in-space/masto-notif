@@ -14,7 +14,7 @@ import config as cfg
 # Set fallbacks if config isn't up-to-date
 _CONFIG_DEFAULTS = {
     "DEBUG_MODE": False,
-    "DRY_RUN": False,
+    "NO_NOTIFY": False,
     "whook_trends_ok_enable": False,
     "trends_auto": False,
     "trends_hold": ["donate", "support", "paypal", "kofi", "ko-fi", "coffee", "sponsor", "fediblock", "instance"],
@@ -125,8 +125,8 @@ def _send_status_webhook(s: dict, whook_url: str) -> None:
 
     webhook.add_embed(embed)
 
-    if cfg.DRY_RUN:
-        print("DRY_RUN set, skipping webhook execution")
+    if cfg.NO_NOTIFY:
+        print("NO_NOTIFY set, skipping webhook execution")
     else:
         _debug("Sending webhook...")
         response = webhook.execute()
@@ -256,8 +256,8 @@ def trends_links(db, *, admin: bool = False) -> None:
 
         webhook.add_embed(embed)
 
-        if cfg.DRY_RUN:
-            print("DRY_RUN set, skipping webhook execution")
+        if cfg.NO_NOTIFY:
+            print("NO_NOTIFY set, skipping webhook execution")
         else:
             _debug("Sending webhook...")
             response = webhook.execute()
