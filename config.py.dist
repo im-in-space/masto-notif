@@ -4,7 +4,7 @@ DEBUG_MODE = False
 # Enable a flag to not send the webhooks (first time or for dev)
 NO_NOTIFY = False
 
-# Token with the read and admin scopes you need
+# Token with the read/write admin scopes you need (check README for details)
 token = ""  # noqa: S105
 
 # Base URL of your instance, without a trailing slash
