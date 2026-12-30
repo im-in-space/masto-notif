@@ -95,8 +95,8 @@ def _send_status_webhook(s: dict, whook_url: str) -> None:
 
     # Prevent some errors and hard-cut the description to a "reasonable" length
     try:
-        # Cut to 200 characters and remove newlines
-        md_description = h.handle(s["content"])[:200].replace("\n", "") if s["content"] else "(No description)"
+        # Cut to 500 characters and remove newlines
+        md_description = h.handle(s["content"])[:500].replace("\n", "") if s["content"] else "(No description)"
     except Exception:
         md_description = "(Failed to parse description)"
 
@@ -253,8 +253,8 @@ def trends_links(db, *, admin: bool = False) -> None:  # noqa: C901
 
         # Prevent some errors and hard-cut the description to a "reasonable" length
         try:
-            # Cut to 200 characters and remove newlines
-            link_description = link["description"][:200].replace("\n", "") if link["description"] else "(No description)"
+            # Cut to 500 characters and remove newlines
+            link_description = link["description"][:500].replace("\n", "") if link["description"] else "(No description)"
         except Exception:
             link_description = "(Failed to parse description)"
 
