@@ -37,7 +37,7 @@ def _debug(msg: str, obj: object = "") -> None:
     """
     if cfg.DEBUG_MODE:
         now = datetime.datetime.now(tz=datetime.UTC).strftime("%Y-%m-%d %H:%M:%S.%f")
-        print("[" + now + "] " + msg, obj)
+        print(f"[{now}] {msg}", obj)
 
 
 def _try_auto_approve_status(s: dict, endpoint: str) -> bool:
@@ -60,17 +60,17 @@ def _try_auto_approve_status(s: dict, endpoint: str) -> bool:
     auto_approve = False
     try:
         # This endpoint was introduced in 4db8230 for Mastodon 4.1.3
-        _debug("Auto-approving " + str(s["id"]) + "...")
+        _debug(f"Auto-approving {s['id']}...")
         pr = requests.request(
             "POST",
-            "{base}{endpoint}/{id}/approve".format(base=cfg.base_url, endpoint=endpoint, id=s["id"]),
-            headers={"Authorization": "Bearer " + cfg.token},
+            f"{cfg.base_url}{endpoint}/{s['id']}/approve",
+            headers={"Authorization": f"Bearer {cfg.token}"},
             timeout=30,
         )
         _debug("Done")
         if pr.status_code == requests.codes.ok:
             auto_approve = True
-            print("Auto approved " + str(s["id"]))
+            print(f"Auto approved {s['id']}")
     except Exception:
         # Silently ignore
         print("Auto approve failed")
@@ -93,33 +93,45 @@ def _send_status_webhook(s: dict, whook_url: str) -> None:
     h = html2text.HTML2Text()
     h.ignore_links = True
 
+    # Prevent some errors and hard-cut the description to a "reasonable" length
+    try:
+        md_description = h.handle(s["content"])[:200] if s["content"] else "(No description)"
+    except Exception:
+        md_description = "(Failed to parse description)"
+
+    _debug(f"Creating embed for status: {s['id']}")
+    _debug(f"Description: {md_description}")
     embed = DiscordEmbed(
         title="New trending status",
-        url=cfg.base_url + "/admin/trends/statuses",
-        description=h.handle(s["content"])[:500],
+        url=f"{cfg.base_url}/admin/trends/statuses",
+        description=md_description,
         color="02954a",
     )
 
+    _debug(f"Adding author info: {s['account']['acct']}, {s['url']}, {s['account']['avatar']}")
     embed.set_author(name=s["account"]["acct"], url=s["url"], icon_url=s["account"]["avatar"])
 
     try:
         ts = datetime.datetime.strptime(s["created_at"], "%Y-%m-%dT%H:%M:%S.%f%z").timestamp()
+        _debug(f"Adding timestamp: {ts}")
         embed.set_timestamp(timestamp=ts)
     except Exception:
         # Silently ignore
         print("Timestamp fail")
 
+    _debug(f"Adding engagement counts: {s['replies_count']} replies, {s['reblogs_count']} boosts, {s['favourites_count']} favorites")
     embed.add_embed_field(name="Replies", value=s["replies_count"])
     embed.add_embed_field(name="Boosts", value=s["reblogs_count"])
     embed.add_embed_field(name="Favorites", value=s["favourites_count"])
 
-    if len(s["media_attachments"]) > 0:
-        _debug("There are file attachements")
-        embed.add_embed_field(name="Attachments", value=str(len(s["media_attachments"])), inline=False)
+    len_media_attachments = len(s["media_attachments"])
+    if len_media_attachments > 0:
+        _debug(f"There are {len_media_attachments} attachements")
+        embed.add_embed_field(name="Attachments", value=str(len_media_attachments), inline=False)
 
         for m in s["media_attachments"]:
             if m["type"] == "image":
-                _debug("Adding an attachments since it is an image")
+                _debug(f"Adding attachment since we got an image: {m['preview_url']}")
                 embed.set_image(url=m["preview_url"])
                 break  # Only one element
 
@@ -150,7 +162,7 @@ def trends_statuses(db, *, admin: bool = False) -> None:
     Raises:
         RuntimeError: If the database connection is not initialized.
     """
-    _debug("=> trends_statuses(" + str(admin) + ")")
+    _debug(f"=> trends_statuses({admin})")
 
     if db is None:
         msg = "Database connection is not initialized"
@@ -161,17 +173,17 @@ def trends_statuses(db, *, admin: bool = False) -> None:
     if admin:
         endpoint = "/api/v1/admin/trends/statuses"
 
-    _debug("Fetching " + endpoint + "...")
-    response = requests.request("GET", cfg.base_url + endpoint, headers={"Authorization": "Bearer " + cfg.token}, timeout=30)
+    _debug(f"Fetching {endpoint}...")
+    response = requests.request("GET", cfg.base_url + endpoint, headers={"Authorization": f"Bearer {cfg.token}"}, timeout=30)
     _debug("Done")
 
     for s in response.json():
         r = db_s.execute("SELECT COUNT(postid) FROM knownTrendingPosts WHERE postid=?", (s["id"],)).fetchone()
         if r[0] != 0:
-            _debug(str(s["id"]) + " already done")
+            _debug(f"{s['id']} already done")
             continue
 
-        _debug("Inserting " + str(s["id"]) + "...")
+        _debug(f"Inserting {s['id']}...")
         db_s.execute("INSERT INTO knownTrendingPosts(postid) VALUES (?)", (s["id"],))
         _debug("Done")
 
@@ -181,6 +193,7 @@ def trends_statuses(db, *, admin: bool = False) -> None:
             _debug("Will send to not auto-approved webhook")
             whook_url = cfg.whook_trends_rev
         elif cfg.whook_trends_ok_enable:
+            _debug("Will send to auto-approved webhook")
             whook_url = cfg.whook_trends_ok
         else:
             continue
@@ -189,7 +202,7 @@ def trends_statuses(db, *, admin: bool = False) -> None:
         _send_status_webhook(s, whook_url)
 
 
-def trends_links(db, *, admin: bool = False) -> None:
+def trends_links(db, *, admin: bool = False) -> None:  # noqa: C901
     """Fetch trending links and notify Discord for new entries.
 
     1. Queries either the public or admin trending-links endpoint
@@ -202,7 +215,7 @@ def trends_links(db, *, admin: bool = False) -> None:
     Raises:
         RuntimeError: If the database connection is not initialized.
     """
-    _debug("=> trends_links(" + str(admin) + ")")
+    _debug(f"=> trends_links({admin})")
 
     if db is None:
         msg = "Database connection is not initialized"
@@ -213,17 +226,17 @@ def trends_links(db, *, admin: bool = False) -> None:
     if admin:
         endpoint = "/api/v1/admin/trends/links"
 
-    _debug("Fetching " + endpoint + "...")
-    response = requests.request("GET", cfg.base_url + endpoint, headers={"Authorization": "Bearer " + cfg.token}, timeout=30)
+    _debug(f"Fetching {endpoint}...")
+    response = requests.request("GET", cfg.base_url + endpoint, headers={"Authorization": f"Bearer {cfg.token}"}, timeout=30)
     _debug("Done")
 
     for link in response.json():
         r = db_l.execute("SELECT COUNT(url) FROM knownTrendingLinks WHERE url=?", (link["url"],)).fetchone()
         if r[0] != 0:
-            _debug(str(link["url"]) + " already done")
+            _debug(f"{link['url']} already done")
             continue
 
-        _debug("Inserting " + str(link["url"]) + "...")
+        _debug(f"Inserting {link['url']}...")
         db_l.execute("INSERT INTO knownTrendingLinks(url) VALUES (?)", (link["url"],))
         _debug("Done")
 
@@ -237,21 +250,31 @@ def trends_links(db, *, admin: bool = False) -> None:
 
         webhook = DiscordWebhook(url=whook_url, rate_limit_retry=True)
 
+        # Prevent some errors and hard-cut the description to a "reasonable" length
+        try:
+            link_description = link["description"][:200] if link["description"] else "(No description)"
+        except Exception:
+            link_description = "(Failed to parse description)"
+
+        _debug(f"Creating embed for link: {link['url']}")
+        _debug(f"Title: {link['title']}")
+        _debug(f"Description: {link_description}")
         embed = DiscordEmbed(
             title="New trending link",
-            url=cfg.base_url + "/admin/trends/links",
-            description="**" + link["title"] + "**\n\n" + link["description"][:500],
+            url=f"{cfg.base_url}/admin/trends/links",
+            description=f"**[{link['title']}](<{link['url']}>)**\n\n{link_description}",
             color="950202",
         )
 
+        # Set timestamp to now
         embed.set_timestamp()
 
         if link["provider_name"]:
-            _debug("Adding provider name")
+            _debug(f"Adding provider name: {link['provider_name']}")
             embed.set_footer(text=link["provider_name"])
 
         if link["image"]:
-            _debug("Adding image")
+            _debug(f"Adding image: {link['image']}")
             embed.set_thumbnail(url=link["image"])
 
         webhook.add_embed(embed)
